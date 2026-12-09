@@ -14,6 +14,10 @@ The AzAPI provider is configured for the module's ARM operations. AzureRM config
 
 This is the required E2E scenario for this pattern module. On a same-repository pull request, `PR: Run Required E2E Tests` selects this example, while `PR: Run All E2E Tests` also selects the other runnable examples. E2E runs deploy, check idempotency, and destroy the resources.
 
+## Policy exception
+
+This example retains the module's Application Gateway autoscale minimum of 1 and maximum of 3. It has an example-local exception for `application_gateway_ensure_autoscale_feature_has_been_enabled`: the minimum does not meet APRL's recommendation of greater than 1, and the AzAPI policy also has a [field-name defect](https://github.com/Azure/policy-library-avm/pull/58). Reassess the exception when the policy is fixed and the module's scaling defaults are reviewed. No other policy rules are exempted by this exception.
+
 ```hcl
 provider "azapi" {}
 
