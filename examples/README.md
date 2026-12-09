@@ -4,6 +4,13 @@ This directory contains practical examples demonstrating different deployment sc
 
 ## Available Examples
 
+### [Defaults](./defaults/)
+Exercises the module's default optional settings, supplying only required inputs, the subnet required by default Application Gateway ingress, and location/telemetry test controls.
+
+The module creates its own resource group and retains Application Gateway ingress, zone redundancy, and Log Analytics workspace replication. No hub, jumpbox, or sample application is enabled.
+
+**E2E selection**: This is the required scenario for this pattern module. `PR: Run Required E2E Tests` selects it; `PR: Run All E2E Tests` selects it and every other runnable example. The minimal example remains a separate optional scenario.
+
 ### [Hub-Spoke with Linux VM](./hub-spoke-linux-vm/)
 Demonstrates enterprise hub-spoke network topology with a Linux jumpbox VM and comprehensive observability features.
 
