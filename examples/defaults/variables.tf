@@ -8,6 +8,6 @@ variable "enable_telemetry" {
 variable "location" {
   type        = string
   default     = "swedencentral"
-  description = "The Azure region for the test deployment. It must support availability zones and Log Analytics workspace replication."
+  description = "The Azure region for the test deployment. It must support availability zones."
   nullable    = false
 }

@@ -21,4 +21,7 @@ module "aca_lza_hosting" {
   spoke_vnet_address_prefixes                     = ["10.0.0.0/16"]
   enable_telemetry                                = var.enable_telemetry
   spoke_application_gateway_subnet_address_prefix = "10.0.3.0/24"
+
+  # Test teardown cannot delete a workspace while replication is enabled.
+  log_analytics_workspace_replication_enabled = false
 }
