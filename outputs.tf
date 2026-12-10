@@ -53,6 +53,11 @@ output "container_registry_user_assigned_identity_id" {
   value       = module.supporting_services.container_registry_uai_id
 }
 
+output "container_registry_user_assigned_identity_principal_id" {
+  description = "The principal ID of the user-assigned managed identity for ACR pulls. Grant this identity AcrPull on an existing registry when existing_container_registry_role_assignment_enabled is false."
+  value       = module.supporting_services.container_registry_uai_principal_id
+}
+
 output "front_door_endpoint_hostname" {
   description = "The hostname of the Front Door endpoint (*.azurefd.net with Microsoft-managed certificate, when deployed)."
   value       = try(module.front_door[0].endpoint_hostname, null)

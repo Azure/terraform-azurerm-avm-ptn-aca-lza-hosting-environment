@@ -75,20 +75,23 @@ module "spoke" {
 module "supporting_services" {
   source = "./modules/supporting_services"
 
-  location                                  = local.safe_location
-  resource_group_id                         = local.resource_group_id
-  resource_group_name                       = local.resource_group_name
-  resources_names                           = module.naming.resources_names
-  spoke_private_endpoint_subnet_resource_id = module.spoke.spoke_private_endpoints_subnet_id
-  spoke_vnet_resource_id                    = module.spoke.spoke_vnet_id
-  container_registry_enabled                = var.container_registry_enabled
-  enable_telemetry                          = var.enable_telemetry
-  existing_container_registry_resource_id   = var.existing_container_registry_resource_id
-  hub_peering_enabled                       = var.hub_peering_enabled
-  hub_vnet_resource_id                      = var.hub_virtual_network_resource_id
-  log_analytics_workspace_id                = module.spoke.log_analytics_workspace_id
-  tags                                      = var.tags
-  zone_redundant_resources_enabled          = var.zone_redundant_resources_enabled
+  location                                             = local.safe_location
+  resource_group_id                                    = local.resource_group_id
+  resource_group_name                                  = local.resource_group_name
+  resources_names                                      = module.naming.resources_names
+  spoke_private_endpoint_subnet_resource_id            = module.spoke.spoke_private_endpoints_subnet_id
+  spoke_vnet_resource_id                               = module.spoke.spoke_vnet_id
+  container_registry_enabled                           = var.container_registry_enabled
+  container_registry_private_dns_zone_resource_id      = var.container_registry_private_dns_zone_resource_id
+  enable_telemetry                                     = var.enable_telemetry
+  existing_container_registry_private_endpoint_enabled = var.existing_container_registry_private_endpoint_enabled
+  existing_container_registry_resource_id              = var.existing_container_registry_resource_id
+  existing_container_registry_role_assignment_enabled  = var.existing_container_registry_role_assignment_enabled
+  hub_peering_enabled                                  = var.hub_peering_enabled
+  hub_vnet_resource_id                                 = var.hub_virtual_network_resource_id
+  log_analytics_workspace_id                           = module.spoke.log_analytics_workspace_id
+  tags                                                 = var.tags
+  zone_redundant_resources_enabled                     = var.zone_redundant_resources_enabled
 }
 
 ###############################################

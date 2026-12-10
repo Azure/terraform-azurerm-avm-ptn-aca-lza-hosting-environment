@@ -56,6 +56,17 @@ variable "container_registry_enabled" {
   nullable    = false
 }
 
+variable "container_registry_private_dns_zone_resource_id" {
+  type        = string
+  default     = null
+  description = "Optional. The resource ID of an existing `privatelink.azurecr.io` private DNS zone to use for the ACR private endpoint, for example a centrally managed zone in a connectivity subscription. When null, a new zone is created in the workload resource group and linked to the spoke (and hub, when hub peering is enabled). Default is null."
+
+  validation {
+    condition     = var.container_registry_private_dns_zone_resource_id == null || can(regex("(?i)^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.Network/privateDnsZones/privatelink\\.azurecr\\.io$", var.container_registry_private_dns_zone_resource_id))
+    error_message = "container_registry_private_dns_zone_resource_id must be the resource ID of a privatelink.azurecr.io private DNS zone."
+  }
+}
+
 variable "created_resource_group_name" {
   type        = string
   default     = null
@@ -118,6 +129,13 @@ variable "environment" {
   }
 }
 
+variable "existing_container_registry_private_endpoint_enabled" {
+  type        = bool
+  default     = true
+  description = "Optional. Whether to create a private endpoint in the spoke for the existing ACR supplied via existing_container_registry_resource_id. Set to false when the registry is already reachable (for example via a private endpoint in the hub). Creating the endpoint requires permission to approve private endpoint connections on the registry. Default is true."
+  nullable    = false
+}
+
 variable "existing_container_registry_resource_id" {
   type        = string
   default     = null
@@ -131,6 +149,13 @@ variable "existing_container_registry_resource_id" {
     condition     = var.existing_container_registry_resource_id == null || !var.container_registry_enabled
     error_message = "existing_container_registry_resource_id can only be set when container_registry_enabled is false."
   }
+}
+
+variable "existing_container_registry_role_assignment_enabled" {
+  type        = bool
+  default     = true
+  description = "Optional. Whether to assign AcrPull on the existing ACR supplied via existing_container_registry_resource_id to the module's user-assigned identity. Set to false when the role is granted outside this module (see the container_registry_user_assigned_identity_principal_id output). Requires Owner or User Access Administrator on the registry when true. Default is true."
+  nullable    = false
 }
 
 variable "existing_resource_group_id" {

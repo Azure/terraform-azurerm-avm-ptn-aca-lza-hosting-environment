@@ -18,6 +18,11 @@ output "container_registry_uai_id" {
   value       = local.container_registry_used ? module.acr_uai[0].resource_id : null
 }
 
+output "container_registry_uai_principal_id" {
+  description = "ACR user assigned identity principal ID"
+  value       = local.container_registry_used ? module.acr_uai[0].principal_id : null
+}
+
 output "key_vault_id" {
   description = "Key Vault ID"
   value       = module.kv.resource_id

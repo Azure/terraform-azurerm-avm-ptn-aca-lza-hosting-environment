@@ -76,6 +76,14 @@ locals {
   # Extract the ACR name from the existing resource ID (last segment)
   existing_container_registry_name = var.existing_container_registry_resource_id != null ? element(split("/", var.existing_container_registry_resource_id), length(split("/", var.existing_container_registry_resource_id)) - 1) : null
   existing_container_registry_used = !var.container_registry_enabled && var.existing_container_registry_resource_id != null
+  # Private endpoints are always created for a new ACR, and optionally for an existing one
+  container_registry_private_endpoint_enabled = var.container_registry_enabled || (local.existing_container_registry_used && var.existing_container_registry_private_endpoint_enabled)
+  # Only create the ACR private DNS zone when a private endpoint is needed and no existing zone is supplied
+  container_registry_private_dns_zone_created = local.container_registry_private_endpoint_enabled && var.container_registry_private_dns_zone_resource_id == null
+  container_registry_private_dns_zone_resource_id = (
+    var.container_registry_private_dns_zone_resource_id != null ? var.container_registry_private_dns_zone_resource_id :
+    local.container_registry_private_dns_zone_created ? module.acr_dns_zone[0].resource_id : null
+  )
 }
 
 # Get current Azure context for Key Vault RBAC
@@ -100,7 +108,7 @@ module "acr_uai" {
 module "acr_dns_zone" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
   version = "0.6.0"
-  count   = local.container_registry_used ? 1 : 0
+  count   = local.container_registry_private_dns_zone_created ? 1 : 0
 
   domain_name           = local.acr_dns_zone_name
   parent_id             = var.resource_group_id
@@ -138,7 +146,7 @@ module "acr" {
     pep = {
       name                          = var.resources_names.containerRegistryPep
       subnet_resource_id            = var.spoke_private_endpoint_subnet_resource_id
-      private_dns_zone_resource_ids = [module.acr_dns_zone[0].resource_id]
+      private_dns_zone_resource_ids = [local.container_registry_private_dns_zone_resource_id]
     }
   }
   public_network_access_enabled = false
@@ -173,7 +181,7 @@ moved {
 
 # When using an existing ACR, assign AcrPull role to the UAI and configure a private endpoint
 resource "azapi_resource" "existing_container_registry_acr_pull" {
-  count = local.existing_container_registry_used ? 1 : 0
+  count = local.existing_container_registry_used && var.existing_container_registry_role_assignment_enabled ? 1 : 0
 
   name      = uuidv5("url", "${var.existing_container_registry_resource_id}/${var.resources_names.containerRegistryUserAssignedIdentity}/AcrPull")
   parent_id = var.existing_container_registry_resource_id
@@ -189,7 +197,7 @@ resource "azapi_resource" "existing_container_registry_acr_pull" {
 }
 
 resource "azapi_resource" "existing_container_registry_private_endpoint" {
-  count = local.existing_container_registry_used ? 1 : 0
+  count = local.existing_container_registry_used && var.existing_container_registry_private_endpoint_enabled ? 1 : 0
 
   location  = var.location
   name      = var.resources_names.containerRegistryPep
@@ -216,7 +224,7 @@ resource "azapi_resource" "existing_container_registry_private_endpoint" {
 }
 
 resource "azapi_resource" "existing_container_registry_private_dns_zone_group" {
-  count = local.existing_container_registry_used ? 1 : 0
+  count = local.existing_container_registry_used && var.existing_container_registry_private_endpoint_enabled ? 1 : 0
 
   name      = "default"
   parent_id = azapi_resource.existing_container_registry_private_endpoint[0].id
@@ -227,7 +235,7 @@ resource "azapi_resource" "existing_container_registry_private_dns_zone_group" {
         {
           name = "privatelink-azurecr-io"
           properties = {
-            privateDnsZoneId = module.acr_dns_zone[0].resource_id
+            privateDnsZoneId = local.container_registry_private_dns_zone_resource_id
           }
         }
       ]
