@@ -81,9 +81,9 @@ module "supporting_services" {
   resources_names                           = module.naming.resources_names
   spoke_private_endpoint_subnet_resource_id = module.spoke.spoke_private_endpoints_subnet_id
   spoke_vnet_resource_id                    = module.spoke.spoke_vnet_id
-  deploy_acr                                = var.deploy_acr
+  container_registry_enabled                = var.container_registry_enabled
   enable_telemetry                          = var.enable_telemetry
-  existing_acr_id                           = var.existing_acr_id
+  existing_container_registry_resource_id   = var.existing_container_registry_resource_id
   hub_peering_enabled                       = var.hub_peering_enabled
   hub_vnet_resource_id                      = var.hub_virtual_network_resource_id
   log_analytics_workspace_id                = module.spoke.log_analytics_workspace_id

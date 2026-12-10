@@ -49,6 +49,13 @@ variable "bastion_subnet_address_prefix" {
   description = "Optional. The CIDR address prefix of the bastion subnet. Required when bastion_access_enabled is true. Example: 10.0.1.0/27"
 }
 
+variable "container_registry_enabled" {
+  type        = bool
+  default     = true
+  description = "Optional. Whether to deploy a new Azure Container Registry. Set to false to skip ACR creation, or to use an existing ACR via existing_container_registry_resource_id. Default is true."
+  nullable    = false
+}
+
 variable "created_resource_group_name" {
   type        = string
   default     = null
@@ -78,13 +85,6 @@ variable "ddos_protection_enabled" {
 
     Default is false.
   EOT
-  nullable    = false
-}
-
-variable "deploy_acr" {
-  type        = bool
-  default     = true
-  description = "Optional. Whether to deploy a new Azure Container Registry. Set to false to skip ACR creation or to use an existing ACR via existing_acr_id. Default is true."
   nullable    = false
 }
 
@@ -118,14 +118,18 @@ variable "environment" {
   }
 }
 
-variable "existing_acr_id" {
+variable "existing_container_registry_resource_id" {
   type        = string
   default     = null
-  description = "Optional. The resource ID of an existing Azure Container Registry to use when deploy_acr is false. When provided, a user-assigned identity with AcrPull permissions and a private endpoint will be configured for the existing ACR. Default is null."
+  description = "Optional. The resource ID of an existing Azure Container Registry to use instead of deploying a new one. Requires container_registry_enabled to be false. When provided, a user-assigned identity with AcrPull permissions and a private endpoint are configured for the existing ACR (the ACR must be Premium SKU). Default is null."
 
   validation {
-    condition     = var.existing_acr_id == null || can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.ContainerRegistry/registries/[^/]+$", var.existing_acr_id))
-    error_message = "existing_acr_id must be a valid Azure Container Registry resource ID."
+    condition     = var.existing_container_registry_resource_id == null || can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.ContainerRegistry/registries/[^/]+$", var.existing_container_registry_resource_id))
+    error_message = "existing_container_registry_resource_id must be a valid Azure Container Registry resource ID."
+  }
+  validation {
+    condition     = var.existing_container_registry_resource_id == null || !var.container_registry_enabled
+    error_message = "existing_container_registry_resource_id can only be set when container_registry_enabled is false."
   }
 }
 

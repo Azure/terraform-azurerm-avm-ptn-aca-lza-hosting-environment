@@ -1,21 +1,21 @@
 output "container_registry_id" {
   description = "ACR resource ID"
-  value       = var.deploy_acr ? module.acr[0].resource_id : var.existing_acr_id
+  value       = var.container_registry_enabled ? module.acr[0].resource_id : var.existing_container_registry_resource_id
 }
 
 output "container_registry_login_server" {
   description = "ACR login server"
-  value       = var.deploy_acr ? "${module.acr[0].name}.azurecr.io" : (local.existing_acr_name != null ? "${local.existing_acr_name}.azurecr.io" : null)
+  value       = var.container_registry_enabled ? "${module.acr[0].name}.azurecr.io" : (local.existing_container_registry_name != null ? "${lower(local.existing_container_registry_name)}.azurecr.io" : null)
 }
 
 output "container_registry_name" {
   description = "ACR name"
-  value       = var.deploy_acr ? module.acr[0].name : local.existing_acr_name
+  value       = var.container_registry_enabled ? module.acr[0].name : local.existing_container_registry_name
 }
 
 output "container_registry_uai_id" {
   description = "ACR user assigned identity id"
-  value       = local.use_acr ? module.acr_uai[0].resource_id : null
+  value       = local.container_registry_used ? module.acr_uai[0].resource_id : null
 }
 
 output "key_vault_id" {
