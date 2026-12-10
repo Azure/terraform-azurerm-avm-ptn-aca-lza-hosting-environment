@@ -24,7 +24,7 @@ For production deployments, we recommend separating hub and spoke infrastructure
 
 ```hcl
 terraform {
-  required_version = ">= 1.9, < 2.0"
+  required_version = ">= 1.16, < 2.0"
 
   required_providers {
     azurerm = {
@@ -45,8 +45,8 @@ provider "azurerm" {
 
 # This ensures we have unique CAF compliant names for our resources.
 module "naming" {
-  source  = "Azure/naming/azurerm"
-  version = "0.4.2"
+  source  = "Azure/avm-utl-naming/azure"
+  version = "0.2.0"
 }
 
 # Create a mock hub network for testing hub-spoke integration
@@ -64,10 +64,10 @@ resource "azurerm_virtual_network" "hub" {
 
 # Simulate a network appliance IP (like Azure Firewall)
 resource "azurerm_subnet" "firewall" {
-  address_prefixes     = ["10.0.1.0/26"]
   name                 = "AzureFirewallSubnet"
   resource_group_name  = azurerm_resource_group.hub.name
   virtual_network_name = azurerm_virtual_network.hub.name
+  address_prefixes     = ["10.0.1.0/26"]
 }
 
 resource "azurerm_public_ip" "firewall" {
@@ -128,11 +128,6 @@ module "aca_lza_hosting" {
   # Zone redundancy for high availability (COMPLEX)
   zone_redundant_resources_enabled = true
 }
-
-
-
-
-
 ```
 
 <!-- markdownlint-disable MD033 -->
@@ -140,7 +135,7 @@ module "aca_lza_hosting" {
 
 The following requirements are needed by this module:
 
-- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.9, < 2.0)
+- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.16, < 2.0)
 
 - <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.0)
 
@@ -203,13 +198,12 @@ Version:
 
 ### <a name="module_naming"></a> [naming](#module\_naming)
 
-Source: Azure/naming/azurerm
+Source: Azure/avm-utl-naming/azure
 
-Version: 0.4.2
+Version: 0.2.0
 
-## Additional Resources
+<!-- markdownlint-disable-next-line MD041 -->
+## Data Collection
 
-- [Azure Container Apps Landing Zone Accelerator](https://github.com/Azure/aca-landing-zone-accelerator)
-- [Azure Verified Modules Documentation](https://azure.github.io/Azure-Verified-Modules/)
-- [Azure Container Apps Documentation](https://docs.microsoft.com/azure/container-apps/)
+The software may collect information about you and your use of the software and send it to Microsoft. Microsoft may use this information to provide services and improve our products and services. You may turn off the telemetry as described in the repository. There are also some features in the software that may enable you and Microsoft to collect data from users of your applications. If you use these features, you must comply with applicable law, including providing appropriate notices to users of your applications together with a copy of Microsoft’s privacy statement. Our privacy statement is located at <https://go.microsoft.com/fwlink/?LinkID=824704>. You can learn more about data collection and use in the help documentation and our privacy statement. Your use of the software operates as your consent to these practices.
 <!-- END_TF_DOCS -->

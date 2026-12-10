@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.9, < 2.0"
+  required_version = ">= 1.16, < 2.0"
 
   required_providers {
     azurerm = {
@@ -20,8 +20,8 @@ provider "azurerm" {
 
 # This ensures we have unique CAF compliant names for our resources.
 module "naming" {
-  source  = "Azure/naming/azurerm"
-  version = "0.4.2"
+  source  = "Azure/avm-utl-naming/azure"
+  version = "0.2.0"
 }
 
 # Test resource group for the module
@@ -64,7 +64,3 @@ module "aca_lza_hosting" {
   # Minimal availability - single zone
   zone_redundant_resources_enabled = false
 }
-
-
-
-

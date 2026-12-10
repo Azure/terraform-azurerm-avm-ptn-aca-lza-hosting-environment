@@ -2,6 +2,7 @@
 # Application Gateway module: variables       #
 ###############################################
 
+
 variable "location" {
   type        = string
   description = "Required. Azure region for resources."
@@ -16,6 +17,11 @@ variable "name" {
 variable "public_ip_name" {
   type        = string
   description = "Required. Name of the Public IP to create for the Application Gateway frontend."
+}
+
+variable "resource_group_id" {
+  type        = string
+  description = "Required. Resource group ID to deploy resources into."
 }
 
 variable "resource_group_name" {
@@ -61,7 +67,12 @@ variable "enable_diagnostics" {
 variable "enable_telemetry" {
   type        = bool
   default     = true
-  description = "Optional. Enable module telemetry."
+  description = <<DESCRIPTION
+This variable controls whether or not telemetry is enabled for the module.
+For more information see <https://aka.ms/avm/telemetryinfo>.
+If it is set to false, then no telemetry will be collected.
+DESCRIPTION
+  nullable    = false
 }
 
 variable "log_analytics_workspace_id" {

@@ -1,10 +1,10 @@
 terraform {
-  required_version = ">= 1.6, < 2.0"
+  required_version = ">= 1.12, < 2.0"
 
   required_providers {
     azapi = {
       source  = "Azure/azapi"
-      version = ">= 1.0, < 3.0"
+      version = "~> 2.12"
     }
     azurerm = {
       source  = "hashicorp/azurerm"
@@ -12,7 +12,7 @@ terraform {
     }
     pkcs12 = {
       source  = "chilicat/pkcs12"
-      version = "~> 0.0.7"
+      version = "~> 0.4.0"
     }
     random = {
       source  = "hashicorp/random"

@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.9, < 2.0"
+  required_version = ">= 1.16, < 2.0"
 
   required_providers {
     azurerm = {
@@ -20,8 +20,8 @@ provider "azurerm" {
 
 # This ensures we have unique CAF compliant names for our resources.
 module "naming" {
-  source  = "Azure/naming/azurerm"
-  version = "0.4.2"
+  source  = "Azure/avm-utl-naming/azure"
+  version = "0.2.0"
 }
 
 # Create a mock hub network for testing hub-spoke integration
@@ -39,10 +39,10 @@ resource "azurerm_virtual_network" "hub" {
 
 # Simulate a network appliance IP (like Azure Firewall)
 resource "azurerm_subnet" "firewall" {
-  address_prefixes     = ["10.0.1.0/26"]
   name                 = "AzureFirewallSubnet"
   resource_group_name  = azurerm_resource_group.hub.name
   virtual_network_name = azurerm_virtual_network.hub.name
+  address_prefixes     = ["10.0.1.0/26"]
 }
 
 resource "azurerm_public_ip" "firewall" {
@@ -103,8 +103,3 @@ module "aca_lza_hosting" {
   # Zone redundancy for high availability (COMPLEX)
   zone_redundant_resources_enabled = true
 }
-
-
-
-
-

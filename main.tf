@@ -29,12 +29,13 @@ module "naming" {
   location                  = local.safe_location
   unique_id                 = local.naming_unique_id
   workload_name             = var.workload_name
+  enable_telemetry          = var.enable_telemetry
   spoke_resource_group_name = local.create_custom_named_rg ? var.created_resource_group_name : ""
 }
 
 module "spoke_resource_group" {
   source  = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version = "0.2.0"
+  version = "0.5.0"
   count   = local.existing_resource_group_used ? 0 : 1
 
   location         = local.safe_location
@@ -49,7 +50,6 @@ module "spoke" {
 
   location                                      = local.safe_location
   resource_group_id                             = local.resource_group_id
-  resource_group_name                           = local.resource_group_name
   resources_names                               = module.naming.resources_names
   spoke_infra_subnet_address_prefix             = var.spoke_infra_subnet_address_prefix
   spoke_private_endpoints_subnet_address_prefix = var.spoke_private_endpoints_subnet_address_prefix
@@ -75,15 +75,15 @@ module "spoke" {
 module "supporting_services" {
   source = "./modules/supporting_services"
 
-  deploy_acr                                = var.deploy_acr
-  enable_telemetry                          = var.enable_telemetry
-  existing_acr_id                           = var.existing_acr_id
   location                                  = local.safe_location
   resource_group_id                         = local.resource_group_id
   resource_group_name                       = local.resource_group_name
   resources_names                           = module.naming.resources_names
   spoke_private_endpoint_subnet_resource_id = module.spoke.spoke_private_endpoints_subnet_id
   spoke_vnet_resource_id                    = module.spoke.spoke_vnet_id
+  deploy_acr                                = var.deploy_acr
+  enable_telemetry                          = var.enable_telemetry
+  existing_acr_id                           = var.existing_acr_id
   hub_peering_enabled                       = var.hub_peering_enabled
   hub_vnet_resource_id                      = var.hub_virtual_network_resource_id
   log_analytics_workspace_id                = module.spoke.log_analytics_workspace_id
@@ -101,7 +101,6 @@ module "vm_linux" {
   source = "./modules/linux_vm"
   count  = var.virtual_machine_jumpbox_os_type == "linux" ? 1 : 0
 
-  enable_telemetry                           = var.enable_telemetry
   location                                   = local.safe_location
   log_analytics_workspace_id                 = module.spoke.log_analytics_workspace_id
   name                                       = module.naming.resources_names["vmJumpBox"]
@@ -109,6 +108,7 @@ module "vm_linux" {
   resource_group_name                        = local.resource_group_name
   subnet_id                                  = module.spoke.spoke_jumpbox_subnet_id
   virtual_machine_size                       = var.virtual_machine_size
+  enable_telemetry                           = var.enable_telemetry
   key_vault_resource_id                      = module.supporting_services.key_vault_id
   storage_account_type                       = var.storage_account_type
   tags                                       = var.tags
@@ -124,7 +124,6 @@ module "vm_windows" {
   source = "./modules/windows_vm"
   count  = var.virtual_machine_jumpbox_os_type == "windows" ? 1 : 0
 
-  enable_telemetry                        = var.enable_telemetry
   location                                = local.safe_location
   log_analytics_workspace_id              = module.spoke.log_analytics_workspace_id
   name                                    = module.naming.resources_names["vmJumpBox"]
@@ -132,6 +131,7 @@ module "vm_windows" {
   resource_group_name                     = local.resource_group_name
   subnet_id                               = module.spoke.spoke_jumpbox_subnet_id
   virtual_machine_size                    = var.virtual_machine_size
+  enable_telemetry                        = var.enable_telemetry
   key_vault_resource_id                   = module.supporting_services.key_vault_id
   storage_account_type                    = var.storage_account_type
   tags                                    = var.tags
@@ -178,13 +178,13 @@ module "sample_application" {
   container_app_environment_resource_id = module.container_apps_environment.managed_environment_id
   # Identity to pull images from ACR (already created in supporting services)
   container_registry_user_assigned_identity_id = module.supporting_services.container_registry_uai_id
+  location                                     = local.safe_location
   # Where to deploy
   resource_group_name   = local.resource_group_name
   enable_telemetry      = var.enable_telemetry
   tags                  = var.tags
   workload_profile_name = module.container_apps_environment.workload_profile_names[0]
 }
-
 
 # Ingress via Application Gateway (default path)
 # Routes to the sample app if deployed, providing a working demo
@@ -195,6 +195,7 @@ module "application_gateway" {
   location            = local.safe_location
   name                = module.naming.resources_names.applicationGateway
   public_ip_name      = module.naming.resources_names.applicationGatewayPip
+  resource_group_id   = local.resource_group_id
   resource_group_name = local.resource_group_name
   subnet_id           = module.spoke.spoke_application_gateway_subnet_id
   # Backend - route to sample app if deployed, otherwise leave empty
@@ -243,4 +244,3 @@ module "front_door" {
   tags            = var.tags
   waf_policy_name = var.front_door_waf_policy_name != null ? var.front_door_waf_policy_name : "${module.naming.resources_names.frontDoor}-waf"
 }
-

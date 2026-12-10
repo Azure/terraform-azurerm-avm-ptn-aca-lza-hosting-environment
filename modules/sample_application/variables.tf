@@ -2,6 +2,7 @@
 # Variables                                   #
 ###############################################
 
+
 variable "container_app_environment_resource_id" {
   type        = string
   description = "The resource ID of the existing Container Apps environment in which the Container App will be deployed."
@@ -13,6 +14,12 @@ variable "container_registry_user_assigned_identity_id" {
   description = "Optional. Resource ID of the user-assigned managed identity with ACR Pull permissions. When null, no ACR pull identity is configured."
 }
 
+variable "location" {
+  type        = string
+  description = "Azure region for the sample Container App."
+  nullable    = false
+}
+
 variable "resource_group_name" {
   type        = string
   description = "Resource group name where the Container App will be deployed."
@@ -21,7 +28,12 @@ variable "resource_group_name" {
 variable "enable_telemetry" {
   type        = bool
   default     = true
-  description = "Enable/Disable usage telemetry for the module."
+  description = <<DESCRIPTION
+This variable controls whether or not telemetry is enabled for the module.
+For more information see <https://aka.ms/avm/telemetryinfo>.
+If it is set to false, then no telemetry will be collected.
+DESCRIPTION
+  nullable    = false
 }
 
 variable "name" {

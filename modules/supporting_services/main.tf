@@ -84,7 +84,7 @@ data "azurerm_client_config" "current" {}
 
 module "acr_uai" {
   source  = "Azure/avm-res-managedidentity-userassignedidentity/azurerm"
-  version = "0.3.4"
+  version = "0.6.0"
   count   = local.use_acr ? 1 : 0
 
   location            = var.location
@@ -96,7 +96,7 @@ module "acr_uai" {
 
 module "acr_dns_zone" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
-  version = "0.4.4"
+  version = "0.6.0"
   count   = local.use_acr ? 1 : 0
 
   domain_name           = local.acr_dns_zone_name
@@ -108,7 +108,7 @@ module "acr_dns_zone" {
 
 module "acr" {
   source  = "Azure/avm-res-containerregistry-registry/azurerm"
-  version = "0.5.1"
+  version = "0.9.0"
   count   = var.deploy_acr ? 1 : 0
 
   location            = var.location
@@ -124,7 +124,7 @@ module "acr" {
     }
   } : {}
   enable_telemetry      = var.enable_telemetry
-  enable_trust_policy   = true
+  enable_trust_policy   = false
   export_policy_enabled = false
   managed_identities = {
     system_assigned            = true
@@ -189,7 +189,7 @@ resource "azurerm_private_endpoint" "acr_existing" {
 
 module "kv_dns_zone" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
-  version = "0.4.4"
+  version = "0.6.0"
 
   domain_name           = local.kv_dns_zone_name
   parent_id             = var.resource_group_id
@@ -200,12 +200,12 @@ module "kv_dns_zone" {
 
 module "kv" {
   source  = "Azure/avm-res-keyvault-vault/azurerm"
-  version = "0.10.0"
+  version = "0.13.2"
 
-  location            = var.location
-  name                = var.resources_names.keyVault
-  resource_group_name = var.resource_group_name
-  tenant_id           = data.azurerm_client_config.current.tenant_id
+  location  = var.location
+  name      = var.resources_names.keyVault
+  parent_id = var.resource_group_id
+  tenant_id = data.azurerm_client_config.current.tenant_id
   diagnostic_settings = var.enable_diagnostics ? {
     kv = {
       name                  = "keyvault-diagnosticSettings"
@@ -246,7 +246,7 @@ module "kv" {
 
 module "st_dns_zone" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
-  version = "0.4.4"
+  version = "0.6.0"
 
   domain_name           = local.st_dns_zone_name
   parent_id             = var.resource_group_id
@@ -257,11 +257,11 @@ module "st_dns_zone" {
 
 module "st" {
   source  = "Azure/avm-res-storage-storageaccount/azurerm"
-  version = "0.6.7"
+  version = "0.11.0"
 
   location                 = var.location
   name                     = var.resources_names.storageAccount
-  resource_group_name      = var.resource_group_name
+  parent_id                = var.resource_group_id
   account_kind             = "StorageV2"
   account_replication_type = "ZRS"
   account_tier             = "Standard"
@@ -269,7 +269,9 @@ module "st" {
     sa = {
       name                  = "storage-diagnosticSettings"
       workspace_resource_id = var.log_analytics_workspace_id
-      metric_categories     = ["Transaction"]
+      metrics = [{
+        category = "Transaction"
+      }]
     }
   } : {}
   enable_telemetry = var.enable_telemetry

@@ -1,5 +1,3 @@
-
-
 locals {
   # Map storages input into the AVM module's storages shape when account_name/share_name/access_key present
   storages_map = {
@@ -32,21 +30,21 @@ locals {
 # Optional Application Insights (workspace-based)
 module "application_insights" {
   source  = "Azure/avm-res-insights-component/azurerm"
-  version = "0.2.0"
+  version = "0.5.0"
   count   = var.application_insights_enabled ? 1 : 0
 
-  location            = var.location
-  name                = "${var.name}-ai"
-  resource_group_name = var.resource_group_name
-  workspace_id        = var.log_analytics_workspace_id
-  enable_telemetry    = var.enable_telemetry
-  tags                = var.tags
+  location         = var.location
+  name             = "${var.name}-ai"
+  parent_id        = var.resource_group_id
+  workspace_id     = var.log_analytics_workspace_id
+  enable_telemetry = var.enable_telemetry
+  tags             = var.tags
 }
 
 # ACA Managed Environment
 module "managed_environment" {
   source  = "Azure/avm-res-app-managedenvironment/azurerm"
-  version = "0.3.0"
+  version = "0.6.0"
 
   location            = var.location
   name                = var.name
@@ -86,7 +84,7 @@ module "managed_environment" {
 # Private DNS zone: domain is the defaultDomain from ACA env
 module "aca_privatedns" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
-  version = "0.4.4"
+  version = "0.6.0"
 
   domain_name = module.managed_environment.default_domain
   parent_id   = var.resource_group_id
@@ -102,8 +100,6 @@ module "aca_privatedns" {
   tags                  = var.tags
   virtual_network_links = local.virtual_network_links
 }
-
-
 
 data "azapi_resource_action" "law_shared_keys" {
   action                 = "sharedKeys"
