@@ -30,12 +30,6 @@ Description: The resource ID of the existing Container Apps environment in which
 
 Type: `string`
 
-### <a name="input_container_registry_user_assigned_identity_id"></a> [container\_registry\_user\_assigned\_identity\_id](#input\_container\_registry\_user\_assigned\_identity\_id)
-
-Description: Resource ID of the user-assigned managed identity with ACR Pull permissions.
-
-Type: `string`
-
 ### <a name="input_location"></a> [location](#input\_location)
 
 Description: Azure region for the sample Container App.
@@ -51,6 +45,14 @@ Type: `string`
 ## Optional Inputs
 
 The following input variables are optional (have default values):
+
+### <a name="input_container_registry_user_assigned_identity_id"></a> [container\_registry\_user\_assigned\_identity\_id](#input\_container\_registry\_user\_assigned\_identity\_id)
+
+Description: Optional. Resource ID of the user-assigned managed identity with ACR Pull permissions. When null, no ACR pull identity is configured.
+
+Type: `string`
+
+Default: `null`
 
 ### <a name="input_enable_telemetry"></a> [enable\_telemetry](#input\_enable\_telemetry)
 
