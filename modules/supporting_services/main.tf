@@ -117,7 +117,7 @@ module "acr" {
     }
   } : {}
   enable_telemetry      = var.enable_telemetry
-  enable_trust_policy   = true
+  enable_trust_policy   = false
   export_policy_enabled = false
   managed_identities = {
     system_assigned            = true
@@ -232,7 +232,9 @@ module "st" {
     sa = {
       name                  = "storage-diagnosticSettings"
       workspace_resource_id = var.log_analytics_workspace_id
-      metric_categories     = ["Transaction"]
+      metrics = [{
+        category = "Transaction"
+      }]
     }
   } : {}
   enable_telemetry = var.enable_telemetry
