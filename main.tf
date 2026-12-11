@@ -75,18 +75,23 @@ module "spoke" {
 module "supporting_services" {
   source = "./modules/supporting_services"
 
-  location                                  = local.safe_location
-  resource_group_id                         = local.resource_group_id
-  resource_group_name                       = local.resource_group_name
-  resources_names                           = module.naming.resources_names
-  spoke_private_endpoint_subnet_resource_id = module.spoke.spoke_private_endpoints_subnet_id
-  spoke_vnet_resource_id                    = module.spoke.spoke_vnet_id
-  enable_telemetry                          = var.enable_telemetry
-  hub_peering_enabled                       = var.hub_peering_enabled
-  hub_vnet_resource_id                      = var.hub_virtual_network_resource_id
-  log_analytics_workspace_id                = module.spoke.log_analytics_workspace_id
-  tags                                      = var.tags
-  zone_redundant_resources_enabled          = var.zone_redundant_resources_enabled
+  location                                             = local.safe_location
+  resource_group_id                                    = local.resource_group_id
+  resource_group_name                                  = local.resource_group_name
+  resources_names                                      = module.naming.resources_names
+  spoke_private_endpoint_subnet_resource_id            = module.spoke.spoke_private_endpoints_subnet_id
+  spoke_vnet_resource_id                               = module.spoke.spoke_vnet_id
+  container_registry_enabled                           = var.container_registry_enabled
+  container_registry_private_dns_zone_resource_id      = var.container_registry_private_dns_zone_resource_id
+  enable_telemetry                                     = var.enable_telemetry
+  existing_container_registry_private_endpoint_enabled = var.existing_container_registry_private_endpoint_enabled
+  existing_container_registry_resource_id              = var.existing_container_registry_resource_id
+  existing_container_registry_role_assignment_enabled  = var.existing_container_registry_role_assignment_enabled
+  hub_peering_enabled                                  = var.hub_peering_enabled
+  hub_vnet_resource_id                                 = var.hub_virtual_network_resource_id
+  log_analytics_workspace_id                           = module.spoke.log_analytics_workspace_id
+  tags                                                 = var.tags
+  zone_redundant_resources_enabled                     = var.zone_redundant_resources_enabled
 }
 
 ###############################################
@@ -143,11 +148,9 @@ module "vm_windows" {
 module "container_apps_environment" {
   source = "./modules/container_apps_environment"
 
-  # ACR pull identity
-  container_registry_user_assigned_identity_id = module.supporting_services.container_registry_uai_id
-  infrastructure_subnet_id                     = module.spoke.spoke_infra_subnet_id
-  location                                     = local.safe_location
-  log_analytics_workspace_customer_id          = module.spoke.log_analytics_workspace_customer_id
+  infrastructure_subnet_id            = module.spoke.spoke_infra_subnet_id
+  location                            = local.safe_location
+  log_analytics_workspace_customer_id = module.spoke.log_analytics_workspace_customer_id
   # Observability
   log_analytics_workspace_id = module.spoke.log_analytics_workspace_id
   name                       = module.naming.resources_names.containerAppsEnvironment
@@ -158,11 +161,13 @@ module "container_apps_environment" {
   application_insights_enabled = var.application_insights_enabled
   # Optional storage mounts (none by default)
   container_apps_environment_storages = {}
-  dapr_instrumentation_enabled        = var.dapr_instrumentation_enabled
-  enable_telemetry                    = var.enable_telemetry
-  hub_peering_enabled                 = var.hub_peering_enabled
-  hub_virtual_network_id              = var.hub_virtual_network_resource_id
-  tags                                = var.tags
+  # ACR pull identity
+  container_registry_user_assigned_identity_id = module.supporting_services.container_registry_uai_id
+  dapr_instrumentation_enabled                 = var.dapr_instrumentation_enabled
+  enable_telemetry                             = var.enable_telemetry
+  hub_peering_enabled                          = var.hub_peering_enabled
+  hub_virtual_network_id                       = var.hub_virtual_network_resource_id
+  tags                                         = var.tags
   # Zone redundancy per workload setting
   zone_redundant_resources_enabled = var.zone_redundant_resources_enabled
 }
@@ -174,14 +179,14 @@ module "sample_application" {
 
   # Target environment and profile
   container_app_environment_resource_id = module.container_apps_environment.managed_environment_id
+  location                              = local.safe_location
+  # Where to deploy
+  resource_group_name = local.resource_group_name
   # Identity to pull images from ACR (already created in supporting services)
   container_registry_user_assigned_identity_id = module.supporting_services.container_registry_uai_id
-  location                                     = local.safe_location
-  # Where to deploy
-  resource_group_name   = local.resource_group_name
-  enable_telemetry      = var.enable_telemetry
-  tags                  = var.tags
-  workload_profile_name = module.container_apps_environment.workload_profile_names[0]
+  enable_telemetry                             = var.enable_telemetry
+  tags                                         = var.tags
+  workload_profile_name                        = module.container_apps_environment.workload_profile_names[0]
 }
 
 # Ingress via Application Gateway (default path)

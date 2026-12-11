@@ -25,12 +25,6 @@ The following resources are used by this module:
 
 The following input variables are required:
 
-### <a name="input_container_registry_user_assigned_identity_id"></a> [container\_registry\_user\_assigned\_identity\_id](#input\_container\_registry\_user\_assigned\_identity\_id)
-
-Description: Resource ID of the user-assigned identity used by ACA to pull from ACR.
-
-Type: `string`
-
 ### <a name="input_infrastructure_subnet_id"></a> [infrastructure\_subnet\_id](#input\_infrastructure\_subnet\_id)
 
 Description: Subnet ID for ACA environment integration (delegated to Microsoft.App/environments).
@@ -108,6 +102,14 @@ map(object({
 ```
 
 Default: `{}`
+
+### <a name="input_container_registry_user_assigned_identity_id"></a> [container\_registry\_user\_assigned\_identity\_id](#input\_container\_registry\_user\_assigned\_identity\_id)
+
+Description: Optional. Resource ID of the user-assigned identity used by ACA to pull from ACR. When null, no ACR pull identity is configured on the managed environment.
+
+Type: `string`
+
+Default: `null`
 
 ### <a name="input_dapr_instrumentation_enabled"></a> [dapr\_instrumentation\_enabled](#input\_dapr\_instrumentation\_enabled)
 

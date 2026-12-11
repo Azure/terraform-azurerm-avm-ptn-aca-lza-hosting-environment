@@ -69,10 +69,34 @@ locals {
     } : {}
   )
   tags = var.tags
+  # AcrPull built-in role definition ID
+  acr_pull_role_definition_guid = "7f951dda-4ed3-4680-a7ca-43fe172d538d"
+  # Whether to create ACR-related resources (UAI, DNS zone, etc.)
+  container_registry_used = var.container_registry_enabled || var.existing_container_registry_resource_id != null
+  # Extract the ACR name from the existing resource ID (last segment)
+  existing_container_registry_name = var.existing_container_registry_resource_id != null ? element(split("/", var.existing_container_registry_resource_id), length(split("/", var.existing_container_registry_resource_id)) - 1) : null
+  existing_container_registry_used = !var.container_registry_enabled && var.existing_container_registry_resource_id != null
+  # Private endpoints are always created for a new ACR, and optionally for an existing one
+  container_registry_private_endpoint_enabled = var.container_registry_enabled || (local.existing_container_registry_used && var.existing_container_registry_private_endpoint_enabled)
+  # Only create the ACR private DNS zone when a private endpoint is needed and no existing zone is supplied
+  container_registry_private_dns_zone_created = local.container_registry_private_endpoint_enabled && var.container_registry_private_dns_zone_resource_id == null
+  container_registry_private_dns_zone_resource_id = (
+    var.container_registry_private_dns_zone_resource_id != null ? var.container_registry_private_dns_zone_resource_id :
+    local.container_registry_private_dns_zone_created ? module.acr_dns_zone[0].resource_id : null
+  )
 }
 
 # Get current Azure context for Key Vault RBAC
 data "azurerm_client_config" "current" {}
+
+# Read the existing registry so the real login server is used (it differs when domain name label protection is enabled)
+data "azapi_resource" "existing_container_registry" {
+  count = local.existing_container_registry_used ? 1 : 0
+
+  resource_id            = var.existing_container_registry_resource_id
+  type                   = "Microsoft.ContainerRegistry/registries@2023-07-01"
+  response_export_values = ["properties.loginServer"]
+}
 
 ###############################################
 # Container Registry (ACR)                    #
@@ -81,6 +105,7 @@ data "azurerm_client_config" "current" {}
 module "acr_uai" {
   source  = "Azure/avm-res-managedidentity-userassignedidentity/azurerm"
   version = "0.6.0"
+  count   = local.container_registry_used ? 1 : 0
 
   location            = var.location
   name                = var.resources_names.containerRegistryUserAssignedIdentity
@@ -92,10 +117,12 @@ module "acr_uai" {
 module "acr_dns_zone" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
   version = "0.6.0"
+  count   = local.container_registry_private_dns_zone_created ? 1 : 0
 
   domain_name           = local.acr_dns_zone_name
   parent_id             = var.resource_group_id
   enable_telemetry      = var.enable_telemetry
+  location              = var.location
   tags                  = local.tags
   virtual_network_links = local.acr_vnet_links_map
 }
@@ -103,6 +130,7 @@ module "acr_dns_zone" {
 module "acr" {
   source  = "Azure/avm-res-containerregistry-registry/azurerm"
   version = "0.9.0"
+  count   = var.container_registry_enabled ? 1 : 0
 
   location            = var.location
   name                = var.resources_names.containerRegistry
@@ -121,14 +149,14 @@ module "acr" {
   export_policy_enabled = false
   managed_identities = {
     system_assigned            = true
-    user_assigned_resource_ids = [module.acr_uai.resource_id]
+    user_assigned_resource_ids = [module.acr_uai[0].resource_id]
   }
   network_rule_bypass_option = "AzureServices"
   private_endpoints = {
     pep = {
       name                          = var.resources_names.containerRegistryPep
       subnet_resource_id            = var.spoke_private_endpoint_subnet_resource_id
-      private_dns_zone_resource_ids = [module.acr_dns_zone.resource_id]
+      private_dns_zone_resource_ids = [local.container_registry_private_dns_zone_resource_id]
     }
   }
   public_network_access_enabled = false
@@ -137,13 +165,93 @@ module "acr" {
   role_assignments = {
     acr_pull = {
       role_definition_id_or_name = "AcrPull"
-      principal_id               = module.acr_uai.principal_id
+      principal_id               = module.acr_uai[0].principal_id
       principal_type             = "ServicePrincipal"
     }
   }
   sku                     = "Premium"
   tags                    = local.tags
   zone_redundancy_enabled = var.zone_redundant_resources_enabled
+}
+
+moved {
+  from = module.acr_uai
+  to   = module.acr_uai[0]
+}
+
+moved {
+  from = module.acr_dns_zone
+  to   = module.acr_dns_zone[0]
+}
+
+moved {
+  from = module.acr
+  to   = module.acr[0]
+}
+
+# When using an existing ACR, assign AcrPull role to the UAI and configure a private endpoint
+resource "azapi_resource" "existing_container_registry_acr_pull" {
+  count = local.existing_container_registry_used && var.existing_container_registry_role_assignment_enabled ? 1 : 0
+
+  name      = uuidv5("url", "${var.existing_container_registry_resource_id}/${var.resources_names.containerRegistryUserAssignedIdentity}/AcrPull")
+  parent_id = var.existing_container_registry_resource_id
+  type      = "Microsoft.Authorization/roleAssignments@2022-04-01"
+  body = {
+    properties = {
+      principalId      = module.acr_uai[0].principal_id
+      principalType    = "ServicePrincipal"
+      roleDefinitionId = "/subscriptions/${split("/", var.existing_container_registry_resource_id)[2]}/providers/Microsoft.Authorization/roleDefinitions/${local.acr_pull_role_definition_guid}"
+    }
+  }
+  schema_validation_enabled = true
+}
+
+resource "azapi_resource" "existing_container_registry_private_endpoint" {
+  count = local.existing_container_registry_used && var.existing_container_registry_private_endpoint_enabled ? 1 : 0
+
+  location  = var.location
+  name      = var.resources_names.containerRegistryPep
+  parent_id = var.resource_group_id
+  type      = "Microsoft.Network/privateEndpoints@2024-05-01"
+  body = {
+    properties = {
+      subnet = {
+        id = var.spoke_private_endpoint_subnet_resource_id
+      }
+      privateLinkServiceConnections = [
+        {
+          name = "acr-psc"
+          properties = {
+            privateLinkServiceId = var.existing_container_registry_resource_id
+            groupIds             = ["registry"]
+          }
+        }
+      ]
+    }
+  }
+  schema_validation_enabled = true
+  tags                      = local.tags
+}
+
+resource "azapi_resource" "existing_container_registry_private_dns_zone_group" {
+  count = local.existing_container_registry_used && var.existing_container_registry_private_endpoint_enabled ? 1 : 0
+
+  name      = "default"
+  parent_id = azapi_resource.existing_container_registry_private_endpoint[0].id
+  type      = "Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01"
+  body = {
+    properties = {
+      privateDnsZoneConfigs = [
+        {
+          name = "privatelink-azurecr-io"
+          properties = {
+            privateDnsZoneId = local.container_registry_private_dns_zone_resource_id
+          }
+        }
+      ]
+    }
+  }
+  schema_validation_enabled = true
 }
 
 ###############################################
@@ -157,6 +265,7 @@ module "kv_dns_zone" {
   domain_name           = local.kv_dns_zone_name
   parent_id             = var.resource_group_id
   enable_telemetry      = var.enable_telemetry
+  location              = var.location
   tags                  = local.tags
   virtual_network_links = local.kv_vnet_links_map
 }
@@ -214,6 +323,7 @@ module "st_dns_zone" {
   domain_name           = local.st_dns_zone_name
   parent_id             = var.resource_group_id
   enable_telemetry      = var.enable_telemetry
+  location              = var.location
   tags                  = local.tags
   virtual_network_links = local.st_vnet_links_map
 }

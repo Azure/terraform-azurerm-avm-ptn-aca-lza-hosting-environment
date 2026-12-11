@@ -8,11 +8,6 @@ variable "container_app_environment_resource_id" {
   description = "The resource ID of the existing Container Apps environment in which the Container App will be deployed."
 }
 
-variable "container_registry_user_assigned_identity_id" {
-  type        = string
-  description = "Resource ID of the user-assigned managed identity with ACR Pull permissions."
-}
-
 variable "location" {
   type        = string
   description = "Azure region for the sample Container App."
@@ -22,6 +17,12 @@ variable "location" {
 variable "resource_group_name" {
   type        = string
   description = "Resource group name where the Container App will be deployed."
+}
+
+variable "container_registry_user_assigned_identity_id" {
+  type        = string
+  default     = null
+  description = "Optional. Resource ID of the user-assigned managed identity with ACR Pull permissions. When null, no ACR pull identity is configured."
 }
 
 variable "enable_telemetry" {

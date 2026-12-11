@@ -17,10 +17,14 @@ The following requirements are needed by this module:
 
 The following resources are used by this module:
 
+- [azapi_resource.existing_container_registry_acr_pull](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
+- [azapi_resource.existing_container_registry_private_dns_zone_group](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
+- [azapi_resource.existing_container_registry_private_endpoint](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
 - [azapi_resource.file_share](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
 - [azapi_resource.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
 - [terraform_data.telemetry](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) (resource)
 - [azapi_client_config.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/client_config) (data source)
+- [azapi_resource.existing_container_registry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/resource) (data source)
 - [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) (data source)
 
 <!-- markdownlint-disable MD013 -->
@@ -80,6 +84,22 @@ Type: `string`
 
 The following input variables are optional (have default values):
 
+### <a name="input_container_registry_enabled"></a> [container\_registry\_enabled](#input\_container\_registry\_enabled)
+
+Description: Optional. Whether to deploy a new Azure Container Registry. Set to false to skip ACR creation, or to use an existing ACR via existing\_container\_registry\_resource\_id. Default is true.
+
+Type: `bool`
+
+Default: `true`
+
+### <a name="input_container_registry_private_dns_zone_resource_id"></a> [container\_registry\_private\_dns\_zone\_resource\_id](#input\_container\_registry\_private\_dns\_zone\_resource\_id)
+
+Description: Optional. The resource ID of an existing `privatelink.azurecr.io` private DNS zone to use for the ACR private endpoint, for example a centrally managed zone in a connectivity subscription. When null, a new zone is created in the workload resource group and linked to the spoke (and hub, when hub peering is enabled). Default is null.
+
+Type: `string`
+
+Default: `null`
+
 ### <a name="input_enable_diagnostics"></a> [enable\_diagnostics](#input\_enable\_diagnostics)
 
 Description: Enable diagnostics settings for supporting services
@@ -93,6 +113,30 @@ Default: `true`
 Description: This variable controls whether or not telemetry is enabled for the module.  
 For more information see <https://aka.ms/avm/telemetryinfo>.  
 If it is set to false, then no telemetry will be collected.
+
+Type: `bool`
+
+Default: `true`
+
+### <a name="input_existing_container_registry_private_endpoint_enabled"></a> [existing\_container\_registry\_private\_endpoint\_enabled](#input\_existing\_container\_registry\_private\_endpoint\_enabled)
+
+Description: Optional. Whether to create a private endpoint in the spoke for the existing ACR supplied via existing\_container\_registry\_resource\_id. Set to false when the registry is already reachable (for example via a private endpoint in the hub). Creating the endpoint requires permission to approve private endpoint connections on the registry. Default is true.
+
+Type: `bool`
+
+Default: `true`
+
+### <a name="input_existing_container_registry_resource_id"></a> [existing\_container\_registry\_resource\_id](#input\_existing\_container\_registry\_resource\_id)
+
+Description: Optional. The resource ID of an existing Azure Container Registry to use instead of deploying a new one. Requires container\_registry\_enabled to be false. When provided, a user-assigned identity with AcrPull permissions and a private endpoint are configured for the existing ACR (the ACR must be Premium SKU). Default is null.
+
+Type: `string`
+
+Default: `null`
+
+### <a name="input_existing_container_registry_role_assignment_enabled"></a> [existing\_container\_registry\_role\_assignment\_enabled](#input\_existing\_container\_registry\_role\_assignment\_enabled)
+
+Description: Optional. Whether to assign AcrPull on the existing ACR supplied via existing\_container\_registry\_resource\_id to the module's user-assigned identity. Set to false when the role is granted outside this module (see the container\_registry\_user\_assigned\_identity\_principal\_id output). Requires Owner or User Access Administrator on the registry when true. Default is true.
 
 Type: `bool`
 
@@ -157,6 +201,10 @@ Description: ACR name
 ### <a name="output_container_registry_uai_id"></a> [container\_registry\_uai\_id](#output\_container\_registry\_uai\_id)
 
 Description: ACR user assigned identity id
+
+### <a name="output_container_registry_uai_principal_id"></a> [container\_registry\_uai\_principal\_id](#output\_container\_registry\_uai\_principal\_id)
+
+Description: ACR user assigned identity principal ID
 
 ### <a name="output_key_vault_id"></a> [key\_vault\_id](#output\_key\_vault\_id)
 

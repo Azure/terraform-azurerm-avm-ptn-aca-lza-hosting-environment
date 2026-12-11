@@ -8,6 +8,37 @@ This pattern module creates a full Azure Container Apps (ACA) landing zone hosti
 
 The module disables the registry's deprecated Docker Content Trust policy because Azure rejects enabling it for new registries. Applying this version also disables that policy on existing managed registries. This does not configure replacement signing or verification enforcement. Consumers that require signed images must arrange signing and verification separately; see Microsoft's [transition guidance for Notary Project and Notation](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-content-trust-deprecation).
 
+## Container registry options
+
+By default the module deploys a new Premium Azure Container Registry (ACR) with a user-assigned identity, a private endpoint and a `privatelink.azurecr.io` private DNS zone. You can change this behavior with the following inputs.
+
+| Scenario | Inputs |
+| --- | --- |
+| Deploy a new registry (default) | `container_registry_enabled = true` |
+| Skip the registry entirely | `container_registry_enabled = false` |
+| Use an existing registry | `container_registry_enabled = false` and `existing_container_registry_resource_id = "<registry resource ID>"` |
+
+When using an existing registry, the module creates a user-assigned identity, assigns it `AcrPull` on the registry and creates a private endpoint to it in the spoke. The registry must be Premium SKU. Deploying requires permission to create role assignments on, and approve private endpoint connections for, the registry.
+
+```hcl
+module "aca_lza_hosting" {
+  source = "Azure/avm-ptn-aca-lza-hosting-environment/azurerm"
+
+  # ... required inputs ...
+
+  container_registry_enabled              = false
+  existing_container_registry_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-shared/providers/Microsoft.ContainerRegistry/registries/sharedregistry"
+}
+```
+
+For centrally managed registries, these optional inputs avoid conflicts with existing platform resources:
+
+- `container_registry_private_dns_zone_resource_id` reuses an existing `privatelink.azurecr.io` zone, for example in a connectivity subscription, instead of creating one. It applies to new and existing registries.
+- `existing_container_registry_private_endpoint_enabled = false` skips the private endpoint, and the DNS zone, when the registry is already reachable from the spoke.
+- `existing_container_registry_role_assignment_enabled = false` skips the `AcrPull` assignment when it is granted outside the module. Use the `container_registry_user_assigned_identity_principal_id` output to grant it.
+
+Upgrading from a previous version keeps the existing registry. `moved` blocks map its state to the new addresses, so it is not recreated.
+
 <!-- markdownlint-disable MD033 -->
 ## Requirements
 
@@ -89,6 +120,22 @@ Type: `string`
 
 Default: `null`
 
+### <a name="input_container_registry_enabled"></a> [container\_registry\_enabled](#input\_container\_registry\_enabled)
+
+Description: Optional. Whether to deploy a new Azure Container Registry. Set to false to skip ACR creation, or to use an existing ACR via existing\_container\_registry\_resource\_id. Default is true.
+
+Type: `bool`
+
+Default: `true`
+
+### <a name="input_container_registry_private_dns_zone_resource_id"></a> [container\_registry\_private\_dns\_zone\_resource\_id](#input\_container\_registry\_private\_dns\_zone\_resource\_id)
+
+Description: Optional. The resource ID of an existing `privatelink.azurecr.io` private DNS zone to use for the ACR private endpoint, for example a centrally managed zone in a connectivity subscription. When null, a new zone is created in the workload resource group and linked to the spoke (and hub, when hub peering is enabled). Default is null.
+
+Type: `string`
+
+Default: `null`
+
 ### <a name="input_created_resource_group_name"></a> [created\_resource\_group\_name](#input\_created\_resource\_group\_name)
 
 Description: Optional. Name to use when existing\_resource\_group\_used is true and the module is creating a resource group. Leave null for auto-generation.
@@ -142,6 +189,30 @@ Description: Optional. The name of the environment (e.g. "dev", "test", "prod", 
 Type: `string`
 
 Default: `"test"`
+
+### <a name="input_existing_container_registry_private_endpoint_enabled"></a> [existing\_container\_registry\_private\_endpoint\_enabled](#input\_existing\_container\_registry\_private\_endpoint\_enabled)
+
+Description: Optional. Whether to create a private endpoint in the spoke for the existing ACR supplied via existing\_container\_registry\_resource\_id. Set to false when the registry is already reachable (for example via a private endpoint in the hub). Creating the endpoint requires permission to approve private endpoint connections on the registry. Default is true.
+
+Type: `bool`
+
+Default: `true`
+
+### <a name="input_existing_container_registry_resource_id"></a> [existing\_container\_registry\_resource\_id](#input\_existing\_container\_registry\_resource\_id)
+
+Description: Optional. The resource ID of an existing Azure Container Registry to use instead of deploying a new one. Requires container\_registry\_enabled to be false. When provided, a user-assigned identity with AcrPull permissions and a private endpoint are configured for the existing ACR (the ACR must be Premium SKU). Default is null.
+
+Type: `string`
+
+Default: `null`
+
+### <a name="input_existing_container_registry_role_assignment_enabled"></a> [existing\_container\_registry\_role\_assignment\_enabled](#input\_existing\_container\_registry\_role\_assignment\_enabled)
+
+Description: Optional. Whether to assign AcrPull on the existing ACR supplied via existing\_container\_registry\_resource\_id to the module's user-assigned identity. Set to false when the role is granted outside this module (see the container\_registry\_user\_assigned\_identity\_principal\_id output). Requires Owner or User Access Administrator on the registry when true. Default is true.
+
+Type: `bool`
+
+Default: `true`
 
 ### <a name="input_existing_resource_group_id"></a> [existing\_resource\_group\_id](#input\_existing\_resource\_group\_id)
 
@@ -390,6 +461,10 @@ Description: The name of the Azure Container Registry.
 ### <a name="output_container_registry_user_assigned_identity_id"></a> [container\_registry\_user\_assigned\_identity\_id](#output\_container\_registry\_user\_assigned\_identity\_id)
 
 Description: The resource ID of the user-assigned managed identity for ACR pulls.
+
+### <a name="output_container_registry_user_assigned_identity_principal_id"></a> [container\_registry\_user\_assigned\_identity\_principal\_id](#output\_container\_registry\_user\_assigned\_identity\_principal\_id)
+
+Description: The principal ID of the user-assigned managed identity for ACR pulls. Grant this identity AcrPull on an existing registry when existing\_container\_registry\_role\_assignment\_enabled is false.
 
 ### <a name="output_front_door_endpoint_hostname"></a> [front\_door\_endpoint\_hostname](#output\_front\_door\_endpoint\_hostname)
 

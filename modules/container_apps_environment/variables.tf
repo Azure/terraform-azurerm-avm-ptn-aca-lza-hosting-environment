@@ -1,8 +1,3 @@
-variable "container_registry_user_assigned_identity_id" {
-  type        = string
-  description = "Resource ID of the user-assigned identity used by ACA to pull from ACR."
-}
-
 variable "infrastructure_subnet_id" {
   type        = string
   description = "Subnet ID for ACA environment integration (delegated to Microsoft.App/environments)."
@@ -61,6 +56,12 @@ variable "container_apps_environment_storages" {
   default     = {}
   description = "Additional storage mounts for the ACA environment. Keys are logical names."
   sensitive   = true
+}
+
+variable "container_registry_user_assigned_identity_id" {
+  type        = string
+  default     = null
+  description = "Optional. Resource ID of the user-assigned identity used by ACA to pull from ACR. When null, no ACR pull identity is configured on the managed environment."
 }
 
 variable "dapr_instrumentation_enabled" {
