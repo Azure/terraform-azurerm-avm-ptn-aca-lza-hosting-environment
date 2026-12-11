@@ -36,6 +36,13 @@ override_module {
   outputs = { resource_id = "/subscriptions/0/resourceGroups/rg/providers/Microsoft.Network/privateDnsZones/privatelink.azurecr.io" }
 }
 
+override_data {
+  target = data.azapi_resource.existing_container_registry[0]
+  values = {
+    output = { properties = { loginServer = "myacr-abc123.azurecr.io" } }
+  }
+}
+
 variables {
   enable_diagnostics                        = false
   enable_telemetry                          = false
@@ -121,8 +128,8 @@ run "existing_registry_defaults" {
     error_message = "AcrPull should be scoped to the existing registry's subscription."
   }
   assert {
-    condition     = output.container_registry_login_server == "myacr.azurecr.io"
-    error_message = "The login server should be derived from the lower-cased registry name."
+    condition     = output.container_registry_login_server == "myacr-abc123.azurecr.io"
+    error_message = "The login server should be read from the existing registry."
   }
 }
 

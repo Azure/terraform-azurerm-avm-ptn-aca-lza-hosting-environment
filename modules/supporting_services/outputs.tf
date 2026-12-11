@@ -5,7 +5,7 @@ output "container_registry_id" {
 
 output "container_registry_login_server" {
   description = "ACR login server"
-  value       = var.container_registry_enabled ? "${module.acr[0].name}.azurecr.io" : (local.existing_container_registry_name != null ? "${lower(local.existing_container_registry_name)}.azurecr.io" : null)
+  value       = var.container_registry_enabled ? "${module.acr[0].name}.azurecr.io" : (local.existing_container_registry_used ? data.azapi_resource.existing_container_registry[0].output.properties.loginServer : null)
 }
 
 output "container_registry_name" {

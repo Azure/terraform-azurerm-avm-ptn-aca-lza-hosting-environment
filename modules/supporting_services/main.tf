@@ -89,6 +89,15 @@ locals {
 # Get current Azure context for Key Vault RBAC
 data "azurerm_client_config" "current" {}
 
+# Read the existing registry so the real login server is used (it differs when domain name label protection is enabled)
+data "azapi_resource" "existing_container_registry" {
+  count = local.existing_container_registry_used ? 1 : 0
+
+  resource_id            = var.existing_container_registry_resource_id
+  type                   = "Microsoft.ContainerRegistry/registries@2023-07-01"
+  response_export_values = ["properties.loginServer"]
+}
+
 ###############################################
 # Container Registry (ACR)                    #
 ###############################################
