@@ -86,7 +86,6 @@ module "aca_privatedns" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
   version = "0.6.0"
 
-  location    = var.location
   domain_name = module.managed_environment.default_domain
   parent_id   = var.resource_group_id
   # A record wildcard to static IP
@@ -98,6 +97,7 @@ module "aca_privatedns" {
     }
   }
   enable_telemetry      = var.enable_telemetry
+  location              = var.location
   tags                  = var.tags
   virtual_network_links = local.virtual_network_links
 }
