@@ -110,6 +110,7 @@ module "acr_dns_zone" {
   version = "0.6.0"
   count   = local.container_registry_private_dns_zone_created ? 1 : 0
 
+  location              = var.location
   domain_name           = local.acr_dns_zone_name
   parent_id             = var.resource_group_id
   enable_telemetry      = var.enable_telemetry
@@ -252,6 +253,7 @@ module "kv_dns_zone" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
   version = "0.6.0"
 
+  location              = var.location
   domain_name           = local.kv_dns_zone_name
   parent_id             = var.resource_group_id
   enable_telemetry      = var.enable_telemetry
@@ -309,6 +311,7 @@ module "st_dns_zone" {
   source  = "Azure/avm-res-network-privatednszone/azurerm"
   version = "0.6.0"
 
+  location              = var.location
   domain_name           = local.st_dns_zone_name
   parent_id             = var.resource_group_id
   enable_telemetry      = var.enable_telemetry
